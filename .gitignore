@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+*.egg-info/
+build/
+dist/
+
+# Credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Private CRM data
+data/
+private/
+uploads/
+outputs/
+
+# macOS and IDE
+.DS_Store
+.idea/
+.vscode/
+.cursor/
