@@ -1,0 +1,28 @@
+version: 1
+source: salesforce
+
+company:
+  record_id: "Id"
+  company_name: "Name"
+  domain: "Website"
+  owner: "OwnerId"
+
+contact:
+  record_id: "Id"
+  first_name: "FirstName"
+  last_name: "LastName"
+  email: "Email"
+  company_id: "AccountId"
+  owner: "OwnerId"
+
+deal:
+  record_id: "Id"
+  deal_name: "Name"
+  company_id: "AccountId"
+  owner: "OwnerId"
+  stage: "StageName"
+  amount: "Amount"
+  currency: "CurrencyIsoCode"
+  last_activity_date: "LastActivityDate"
+  close_date: "CloseDate"
+  next_step: "NextStep"

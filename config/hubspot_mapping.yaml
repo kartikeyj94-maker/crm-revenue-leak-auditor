@@ -1,0 +1,28 @@
+version: 1
+source: hubspot
+
+company:
+  record_id: "Record ID"
+  company_name: "Company name"
+  domain: "Company Domain Name"
+  owner: "Company owner"
+
+contact:
+  record_id: "Record ID"
+  first_name: "First Name"
+  last_name: "Last Name"
+  email: "Email"
+  company_id: "Associated Company IDs"
+  owner: "Contact owner"
+
+deal:
+  record_id: "Record ID"
+  deal_name: "Deal Name"
+  company_id: "Associated Company IDs"
+  owner: "Deal owner"
+  stage: "Deal Stage"
+  amount: "Amount"
+  currency: "Currency"
+  last_activity_date: "Last Activity Date"
+  close_date: "Close Date"
+  next_step: "Next step"
