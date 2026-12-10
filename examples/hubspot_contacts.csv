@@ -1,0 +1,9 @@
+Record ID,First Name,Last Name,Email,Associated Company IDs,Contact owner
+CT001,Alex,Smith,alex@example.com,C001,Priya
+CT002,Alexander,Smith,ALEX@example.com,C001,Priya
+CT003,Sam,Jones,sam@example.com,C003,
+CT004,Priya,Sharma,,C004,Alex
+CT005,Jamie,Taylor,jamie@example.com,C005,Sam
+CT006,Morgan,Lee,morgan@example.com,C006,Alex
+CT007,Robin,Patel,robin@example.com,C007,Priya
+CT008,Jordan,Wilson,jordan@example.com,C008,Sam

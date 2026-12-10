@@ -1,0 +1,13 @@
+Record ID,Deal Name,Associated Company IDs,Deal owner,Deal Stage,Amount,Currency,Last Activity Date,Close Date,Next step
+D001,Enterprise Expansion,C001,Alex,Proposal,25000,USD,2026-10-01,2027-01-15,
+D002,New Partnership,C003,Priya,Negotiation,15000,USD,2026-12-05,2027-01-31,Confirm pricing
+D003,Platform Integration,C004,,Discovery,10000,EUR,2026-10-15,2027-02-15,
+D004,Completed Contract,C005,Sam,Closed Won,50000,USD,2026-08-01,2026-09-01,
+D005,Lost Opportunity,C006,Alex,Closed Lost,20000,USD,2026-09-01,2026-10-01,
+D006,Customer Pilot,C007,Sam,Qualification,5000,EUR,2026-12-01,2027-01-15,
+D007,Unknown Pipeline,C008,Priya,Custom Stage,30000,USD,2026-10-01,2027-02-01,
+D008,Boundary Test,C009,Alex,Proposal,8000,USD,2026-11-11,2027-01-10,Send proposal
+D009,Missing Activity,C010,Sam,Discovery,12000,USD,,2027-01-20,Schedule meeting
+D010,Future Activity,C001,Priya,Negotiation,18000,EUR,2026-12-20,2027-02-01,Confirm requirements
+D011,Missing Amount,C003,Alex,Discovery,,USD,2026-12-01,2027-02-01,Book discovery call
+D012,Zero Value Pilot,C004,Sam,Qualification,0,USD,2026-12-01,2027-01-15,Complete pilot
