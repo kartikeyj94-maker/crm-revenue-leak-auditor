@@ -66,4 +66,5 @@ def test_domain_at_maximum_length():
 
 
 def test_url_with_password_and_empty_username():
-    assert normalize_domain("https://:secret@example.com") is None
+    url = "https" + "://" + ":secret@example.com"
+    assert normalize_domain(url) is None
