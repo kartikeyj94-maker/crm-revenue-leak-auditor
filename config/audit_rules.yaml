@@ -1,0 +1,55 @@
+version: 1
+
+audit:
+  stale_threshold_days: 30
+
+required_fields:
+  company:
+    - company_name
+    - domain
+    - owner
+
+  contact:
+    - email
+    - owner
+
+  deal:
+    - deal_name
+    - owner
+    - stage
+    - amount
+    - currency
+
+rules:
+  duplicate_companies: true
+  duplicate_contacts: true
+  missing_ownership: true
+  missing_required_fields: true
+  invalid_domains: true
+  stale_deals: true
+  missing_next_steps: true
+
+deal_status_mapping:
+  open:
+    - discovery
+    - qualification
+    - proposal
+    - negotiation
+    - appointment scheduled
+    - qualified to buy
+    - presentation scheduled
+    - decision maker bought-in
+    - contract sent
+
+  closed_won:
+    - closed won
+    - closedwon
+
+  closed_lost:
+    - closed lost
+    - closedlost
+
+duplicate_detection:
+  company_name: true
+  company_domain: true
+  contact_email: true
