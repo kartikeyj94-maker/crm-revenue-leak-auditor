@@ -9,7 +9,10 @@ from scripts.audit_engine import run_full_audit
 from scripts.config_loader import load_config
 from scripts.data_mapper import load_mapping
 from scripts.models import RecordType
-from scripts.report_generator import write_reports
+from scripts.report_generator import (
+    build_summary,
+    write_reports,
+)
 
 
 def parse_audit_date(value):
@@ -172,6 +175,8 @@ def validate_paths(datasets, args):
 def print_summary(run, paths):
     """Display concise customer-facing audit results."""
 
+    summary = build_summary(run.audit, run.exposure)
+
     print("CRM REVENUE LEAK AUDIT")
     print("=" * 45)
 
@@ -182,17 +187,17 @@ def print_summary(run, paths):
 
     print(
         "Records assessed:",
-        sum(run.audit.records_assessed.values()),
+        summary["total_records_assessed"],
     )
 
     print(
         "Total findings:",
-        len(run.audit.findings),
+        summary["total_findings"],
     )
 
     print(
         "Unique flagged records:",
-        run.audit.metrics["unique_flagged_records"],
+        summary["unique_flagged_records"],
     )
 
     print(
@@ -201,8 +206,18 @@ def print_summary(run, paths):
     )
 
     print(
+        "Total remediation actions:",
+        summary["total_remediation_actions"],
+    )
+
+    print(
+        "Skipped input rows:",
+        summary["total_skipped_rows"],
+    )
+
+    print(
         "Assessment limitations:",
-        len(run.audit.rules_not_assessed),
+        summary["assessment_limitation_count"],
     )
 
     print("\nFLAGGED OPPORTUNITY VALUE")

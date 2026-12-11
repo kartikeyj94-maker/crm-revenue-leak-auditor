@@ -239,6 +239,19 @@ def run_full_audit(
 
         ingestions[record_type] = ingestion
 
+        mapped_fields = mapping.mappings[record_type.value]
+
+        for field_name, header in sorted(mapped_fields.items()):
+            if field_name not in ingestion.available_fields:
+                reason = (
+                    f"Mapped CSV column '{header}' is absent. "
+                    "Verify the field mapping or export this column."
+                )
+
+                audit.rules_not_assessed[
+                    f"{record_type.value}.missing_column.{field_name}"
+                ] = reason
+
         result = run_audit_rules(
             ingestion,
             config,
