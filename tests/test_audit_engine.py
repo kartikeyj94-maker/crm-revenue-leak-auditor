@@ -47,8 +47,8 @@ def test_full_audit(config, mapping, datasets):
         "deal": 12,
     }
 
-    assert len(run.audit.findings) == 19
-    assert run.audit.metrics["unique_flagged_records"] == 16
+    assert len(run.audit.findings) == 20
+    assert run.audit.metrics["unique_flagged_records"] == 17
 
 
 def test_all_seven_rules(config, mapping, datasets):
@@ -67,7 +67,7 @@ def test_all_seven_rules(config, mapping, datasets):
         "missing_ownership": 3,
         "missing_required_fields": 4,
         "invalid_domains": 1,
-        "stale_deals": 2,
+        "stale_deals": 3,
         "missing_next_steps": 3,
     }
 
@@ -79,11 +79,11 @@ def test_financial_exposure(config, mapping, datasets):
 
     assert run.exposure.flagged_value_by_currency == {
         "EUR": Decimal(15000),
-        "USD": Decimal(25000),
+        "USD": Decimal(37000),
     }
 
-    assert run.exposure.flagged_deal_count == 4
-    assert run.exposure.quantified_deal_count == 3
+    assert run.exposure.flagged_deal_count == 5
+    assert run.exposure.quantified_deal_count == 4
 
     assert set(run.exposure.excluded_deals) == {"D011"}
 
@@ -146,7 +146,7 @@ def test_duplicate_evidence_consolidated(
     [
         (RecordType.COMPANY, 10, 8),
         (RecordType.CONTACT, 8, 4),
-        (RecordType.DEAL, 12, 7),
+        (RecordType.DEAL, 12, 8),
     ],
 )
 def test_single_dataset(
@@ -191,11 +191,11 @@ def test_no_datasets(config, mapping):
 @pytest.mark.parametrize(
     "rule_id, expected_findings",
     [
-        ("duplicate_companies", 15),
-        ("duplicate_contacts", 17),
+        ("duplicate_companies", 16),
+        ("duplicate_contacts", 18),
         ("stale_deals", 17),
-        ("missing_next_steps", 16),
-        ("invalid_domains", 18),
+        ("missing_next_steps", 17),
+        ("invalid_domains", 19),
     ],
 )
 def test_disabled_rules(
@@ -398,4 +398,4 @@ def test_independent_audit_runs(config, mapping, datasets):
         datasets, mapping, config, AUDIT_DATE
     )
 
-    assert len(second.audit.findings) == 19
+    assert len(second.audit.findings) == 20

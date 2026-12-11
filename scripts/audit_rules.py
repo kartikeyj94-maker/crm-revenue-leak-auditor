@@ -104,7 +104,9 @@ def check_missing_ownership(ingestion, config, result):
             )
 
 
-def check_required_fields(ingestion, config, result):
+def check_required_fields(
+    ingestion, config, result, issue_index
+):
     rule_id = "missing_required_fields"
 
     if not config.is_rule_enabled(rule_id):
@@ -120,8 +122,6 @@ def check_required_fields(ingestion, config, result):
                 f"{ingestion.record_type.value}."
                 f"{rule_id}.{field_name}"
             ] = "Required column is unavailable"
-
-    issue_index = build_issue_index(ingestion)
 
     for record in ingestion.records:
         for field_name in fields:
@@ -185,7 +185,9 @@ def check_invalid_domains(ingestion, config, result):
             )
 
 
-def check_stale_deals(ingestion, config, result):
+def check_stale_deals(
+    ingestion, config, result, issue_index
+):
     rule_id = "stale_deals"
 
     if not config.is_rule_enabled(rule_id):
@@ -215,9 +217,30 @@ def check_stale_deals(ingestion, config, result):
             continue
 
         if record.last_activity_date is None:
+
             result.rules_not_assessed[
                 f"deal.{rule_id}.{record.source_row}"
             ] = "No valid last activity date"
+
+            if not unavailable_value(
+                ingestion,
+                record,
+                "last_activity_date",
+                issue_index,
+            ):
+                result.findings.append(
+                    create_finding(
+                        record,
+                        RecordType.DEAL,
+                        rule_id,
+                        Severity.HIGH,
+                        "Open deal has no recorded activity date",
+                        "Verify activity history and confirm engagement",
+                        evidence="Last activity date is empty",
+                        responsible_function="Sales",
+                    )
+                )
+
             continue
 
         inactive_days = (
@@ -307,12 +330,14 @@ def run_audit_rules(
         ingestion.record_type.value
     ] = len(ingestion.records)
 
+    issue_index = build_issue_index(ingestion)
+
     check_missing_ownership(
         ingestion, config, result
     )
 
     check_required_fields(
-        ingestion, config, result
+        ingestion, config, result, issue_index
     )
 
     check_invalid_domains(
@@ -320,7 +345,7 @@ def run_audit_rules(
     )
 
     check_stale_deals(
-        ingestion, config, result
+        ingestion, config, result, issue_index
     )
 
     check_missing_next_steps(

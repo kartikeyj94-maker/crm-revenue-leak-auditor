@@ -119,11 +119,11 @@ def test_successful_full_audit(arguments, capsys):
     output = capsys.readouterr().out
 
     assert "Records assessed: 30" in output
-    assert "Total findings: 19" in output
-    assert "Unique flagged records: 16" in output
+    assert "Total findings: 20" in output
+    assert "Unique flagged records: 17" in output
     assert "EUR: 15,000" in output
-    assert "USD: 25,000" in output
-    assert "Quantified deals: 3" in output
+    assert "USD: 37,000" in output
+    assert "Quantified deals: 4" in output
     assert "Excluded deals: 1" in output
 
 
@@ -155,12 +155,12 @@ def test_json_output_accuracy(arguments, tmp_path):
     summary = payload["summary"]
 
     assert summary["total_records_assessed"] == 30
-    assert summary["total_findings"] == 19
-    assert summary["unique_flagged_records"] == 16
+    assert summary["total_findings"] == 20
+    assert summary["unique_flagged_records"] == 17
 
     assert summary["flagged_value_by_currency"] == {
         "EUR": "15000",
-        "USD": "25000",
+        "USD": "37000",
     }
 
 
@@ -174,7 +174,7 @@ def test_csv_contains_all_findings(arguments, tmp_path):
     ) as file:
         rows = list(csv.DictReader(file))
 
-    assert len(rows) == 19
+    assert len(rows) == 20
     assert rows[0]["severity"] == "high"
 
 
@@ -187,7 +187,7 @@ def test_markdown_report(arguments, tmp_path):
 
     assert "# CRM Revenue Leak Audit" in content
     assert "| EUR | 15,000 |" in content
-    assert "| USD | 25,000 |" in content
+    assert "| USD | 37,000 |" in content
     assert "not confirmed lost" in content
 
 
@@ -278,7 +278,7 @@ def test_single_deal_dataset(arguments, capsys):
     output = capsys.readouterr().out
 
     assert "Records assessed: 12" in output
-    assert "Total findings: 7" in output
+    assert "Total findings: 8" in output
 
 
 @pytest.mark.parametrize(

@@ -594,19 +594,19 @@ def test_end_to_end_reporting(tmp_path):
     summary = payload["summary"]
 
     assert summary["total_records_assessed"] == 30
-    assert summary["total_findings"] == 13
-    assert summary["unique_flagged_records"] == 10
+    assert summary["total_findings"] == 14
+    assert summary["unique_flagged_records"] == 11
 
     assert summary["findings_by_severity"] == {
         "critical": 0,
-        "high": 8,
+        "high": 9,
         "medium": 5,
         "low": 0,
     }
 
     assert summary["flagged_value_by_currency"] == {
         "EUR": "15000",
-        "USD": "25000",
+        "USD": "37000",
     }
 
     assert summary["rules_not_assessed"] == 4
@@ -617,4 +617,4 @@ def test_end_to_end_reporting(tmp_path):
     ) as file:
         rows = list(csv.DictReader(file))
 
-    assert len(rows) == 13
+    assert len(rows) == 14

@@ -500,11 +500,8 @@ def test_unknown_stage_not_assessed(config):
     )
 
 
-@pytest.mark.parametrize(
-    "activity_date",
-    [None, AUDIT_DATE + timedelta(days=5)],
-)
-def test_invalid_activity_evidence(config, activity_date):
+def test_future_activity_evidence(config):
+    activity_date = AUDIT_DATE + timedelta(days=5)
     ingestion = make_ingestion(
         RecordType.DEAL,
         [make_deal(last_activity_date=activity_date)],
@@ -518,6 +515,109 @@ def test_invalid_activity_evidence(config, activity_date):
     assert findings_for(result, "stale_deals") == []
 
     assert "deal.stale_deals.2" in result.rules_not_assessed
+
+
+def test_missing_activity_flagged(config):
+    ingestion = make_ingestion(
+        RecordType.DEAL,
+        [make_deal(last_activity_date=None)],
+        DEAL_FIELDS,
+    )
+
+    result = run_audit_rules(
+        ingestion, config, AUDIT_DATE
+    )
+
+    findings = findings_for(result, "stale_deals")
+
+    assert len(findings) == 1
+    assert findings[0].severity == Severity.HIGH
+    assert findings[0].record_id == "D001"
+    assert findings[0].source_row == 2
+    assert findings[0].evidence == "Last activity date is empty"
+    assert findings[0].responsible_function == "Sales"
+    assert "deal.stale_deals.2" in result.rules_not_assessed
+
+
+def test_malformed_activity_not_reported_as_empty(config):
+    ingestion = make_ingestion(
+        RecordType.DEAL,
+        [make_deal(last_activity_date=None)],
+        DEAL_FIELDS,
+        issues=[
+            IngestionIssue(
+                source_row=2,
+                record_id="D001",
+                field_name="last_activity_date",
+                message="Invalid date",
+            )
+        ],
+    )
+
+    result = run_audit_rules(
+        ingestion, config, AUDIT_DATE
+    )
+
+    assert findings_for(result, "stale_deals") == []
+    assert "deal.stale_deals.2" in result.rules_not_assessed
+
+
+@pytest.mark.parametrize(
+    "status",
+    [
+        DealStatus.CLOSED_WON,
+        DealStatus.CLOSED_LOST,
+        DealStatus.UNKNOWN,
+    ],
+)
+def test_missing_activity_non_open_deals(config, status):
+    ingestion = make_ingestion(
+        RecordType.DEAL,
+        [
+            make_deal(
+                status=status,
+                last_activity_date=None,
+            )
+        ],
+        DEAL_FIELDS,
+    )
+
+    result = run_audit_rules(
+        ingestion, config, AUDIT_DATE
+    )
+
+    assert findings_for(result, "stale_deals") == []
+
+
+def test_missing_activity_rule_disabled(config):
+    config = disable_rule(config, "stale_deals")
+
+    ingestion = make_ingestion(
+        RecordType.DEAL,
+        [make_deal(last_activity_date=None)],
+        DEAL_FIELDS,
+    )
+
+    result = run_audit_rules(
+        ingestion, config, AUDIT_DATE
+    )
+
+    assert findings_for(result, "stale_deals") == []
+
+
+def test_missing_activity_column_not_flagged(config):
+    ingestion = make_ingestion(
+        RecordType.DEAL,
+        [make_deal(last_activity_date=None)],
+        DEAL_FIELDS - {"last_activity_date"},
+    )
+
+    result = run_audit_rules(
+        ingestion, config, AUDIT_DATE
+    )
+
+    assert findings_for(result, "stale_deals") == []
+    assert "deal.stale_deals" in result.rules_not_assessed
 
 
 def test_custom_stale_threshold(config):
@@ -702,7 +802,7 @@ def test_original_records_preserved(config):
             RecordType.DEAL,
             "hubspot_deals.csv",
             12,
-            7,
+            8,
             4,
         ),
     ],

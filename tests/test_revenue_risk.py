@@ -446,20 +446,21 @@ def test_end_to_end_revenue_exposure():
     )
 
     assert len(ingestion.records) == 12
-    assert len(audit.findings) == 7
+    assert len(audit.findings) == 8
 
-    assert exposure.flagged_deal_count == 4
-    assert exposure.quantified_deal_count == 3
+    assert exposure.flagged_deal_count == 5
+    assert exposure.quantified_deal_count == 4
 
     assert exposure.flagged_value_by_currency == {
         "EUR": Decimal(15000),
-        "USD": Decimal(25000),
+        "USD": Decimal(37000),
     }
 
     assert exposure.quantified_deal_ids == [
         "D001",
         "D003",
         "D006",
+        "D009",
     ]
 
     assert set(exposure.excluded_deals) == {"D011"}
