@@ -87,15 +87,40 @@ def add_duplicate_findings(ingestion, config, audit):
         if group.matching_field not in available:
             continue
 
+        sample_members = group.members[:6]
+
         for member in group.members:
             key = (
                 member.record_id,
                 member.source_row,
             )
 
+            counterparts = [
+                candidate
+                for candidate in sample_members
+                if candidate != member
+            ][:5]
+
+            references = ", ".join(
+                (
+                    f"{candidate.record_id} "
+                    f"(CSV row {candidate.source_row})"
+                    if candidate.source_row is not None
+                    else candidate.record_id
+                )
+                for candidate in counterparts
+            )
+
+            additional = (
+                group.record_count - 1 - len(counterparts)
+            )
+
+            if additional > 0:
+                references += f"; +{additional} more"
+
             grouped_members.setdefault(
-                key, set()
-            ).add(group.matching_field)
+                key, {}
+            )[group.matching_field] = references
 
     for key, fields in sorted(
         grouped_members.items(),
@@ -106,7 +131,10 @@ def add_duplicate_findings(ingestion, config, audit):
     ):
         record_id, source_row = key
 
-        evidence = ", ".join(sorted(fields))
+        evidence = "; ".join(
+            f"{field}: {references}"
+            for field, references in sorted(fields.items())
+        )
 
         audit.findings.append(
             AuditFinding(
@@ -118,7 +146,7 @@ def add_duplicate_findings(ingestion, config, audit):
                 recommendation=(
                     "Review matching records before merging"
                 ),
-                evidence=f"Matching fields: {evidence}",
+                evidence=f"Matching fields and counterparts: {evidence}",
                 responsible_function="Revenue Operations",
                 source_row=source_row,
             )
