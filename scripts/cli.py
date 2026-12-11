@@ -162,6 +162,13 @@ def validate_paths(datasets, args):
             )
 
 
+    if output.exists():
+        raise ValueError(
+            f"Output directory already exists: {output}. "
+            "Choose a new output directory."
+        )
+
+
 def print_summary(run, paths):
     """Display concise customer-facing audit results."""
 

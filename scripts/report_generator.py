@@ -2,6 +2,8 @@
 
 import csv
 import json
+import os
+import tempfile
 from collections import Counter
 from dataclasses import asdict
 from datetime import date
@@ -424,31 +426,86 @@ def write_reports(
     exposure: ExposureResult,
     output_dir,
 ):
-    """Write all three audit deliverables."""
+    """Stage private reports and publish a complete report set."""
 
     directory = Path(output_dir)
 
-    directory.mkdir(
-        parents=True,
-        exist_ok=True,
-    )
+    if directory.is_symlink() or directory.exists():
+        raise FileExistsError(
+            f"Output directory already exists: {directory}. "
+            "Choose a new output directory."
+        )
 
-    paths = {
-        "markdown": directory / "audit_report.md",
-        "csv": directory / "remediation.csv",
-        "json": directory / "audit_results.json",
+    directory.parent.mkdir(parents=True, exist_ok=True)
+
+    lock = directory.parent / f".{directory.name}.audit.lock"
+
+    try:
+        descriptor = os.open(
+            lock,
+            os.O_CREAT | os.O_EXCL | os.O_WRONLY,
+            0o600,
+        )
+    except FileExistsError as error:
+        raise FileExistsError(
+            f"Audit output is locked: {lock}. "
+            "Another audit may be running or a previous audit "
+            "may have terminated unexpectedly. "
+            "Choose a new output directory, or remove the lock "
+            "only after confirming no audit is using it."
+        ) from error
+
+    filenames = {
+        "markdown": "audit_report.md",
+        "csv": "remediation.csv",
+        "json": "audit_results.json",
     }
 
-    paths["markdown"].write_text(
-        generate_markdown(audit, exposure),
-        encoding="utf-8",
-    )
+    try:
+        os.close(descriptor)
 
-    generate_csv(audit, paths["csv"])
+        if directory.exists() or directory.is_symlink():
+            raise FileExistsError(
+                f"Output directory already exists: {directory}"
+            )
 
-    paths["json"].write_text(
-        generate_json(audit, exposure),
-        encoding="utf-8",
-    )
+        with tempfile.TemporaryDirectory(
+            prefix=f".{directory.name}.staging-",
+            dir=directory.parent,
+        ) as staging_path:
+            staging = Path(staging_path)
 
-    return paths
+            staged = {
+                name: staging / filename
+                for name, filename in filenames.items()
+            }
+
+            staged["markdown"].write_text(
+                generate_markdown(audit, exposure),
+                encoding="utf-8",
+            )
+
+            generate_csv(audit, staged["csv"])
+
+            staged["json"].write_text(
+                generate_json(audit, exposure),
+                encoding="utf-8",
+            )
+
+            for report in staged.values():
+                report.chmod(0o600)
+
+            if directory.exists() or directory.is_symlink():
+                raise FileExistsError(
+                    f"Output directory already exists: {directory}"
+                )
+
+            staging.rename(directory)
+
+    finally:
+        lock.unlink()
+
+    return {
+        name: directory / filename
+        for name, filename in filenames.items()
+    }

@@ -541,3 +541,37 @@ def test_module_entrypoint(
         )
 
     assert error.value.code == 0
+
+
+@pytest.mark.parametrize("contains_file", [True, False])
+def test_existing_output_directory_rejected(
+    arguments, tmp_path, capsys, contains_file
+):
+    directory = tmp_path / "reports"
+    directory.mkdir()
+
+    if contains_file:
+        existing = directory / "customer_notes.txt"
+        existing.write_text(
+            "Preserve customer data",
+            encoding="utf-8",
+        )
+
+    before = {
+        path.name: path.read_bytes()
+        for path in directory.iterdir()
+    }
+
+    assert main(arguments) == 1
+
+    error = capsys.readouterr().err
+
+    assert "Output directory already exists" in error
+    assert "Choose a new output directory" in error
+
+    after = {
+        path.name: path.read_bytes()
+        for path in directory.iterdir()
+    }
+
+    assert before == after

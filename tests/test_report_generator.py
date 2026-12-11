@@ -630,3 +630,216 @@ def test_financial_eligibility_methodology(audit, exposure):
     assert "stale or missing activity" in report
     assert "missing next steps" in report
     assert DISCLAIMER in report
+
+
+@pytest.mark.parametrize(
+    "function_name",
+    ["generate_markdown", "generate_csv", "generate_json"],
+)
+def test_failed_report_generation_is_retryable(
+    audit, exposure, tmp_path, monkeypatch, function_name
+):
+    from scripts import report_generator
+
+    directory = tmp_path / "reports"
+
+    def simulate_failure(*args, **kwargs):
+        raise OSError("Simulated report generation failure")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(
+            report_generator,
+            function_name,
+            simulate_failure,
+        )
+
+        with pytest.raises(
+            OSError, match="Simulated report generation failure"
+        ):
+            write_reports(audit, exposure, directory)
+
+    assert not directory.exists()
+    assert list(tmp_path.iterdir()) == []
+
+    paths = write_reports(audit, exposure, directory)
+
+    assert len(paths) == 3
+    assert all(path.is_file() for path in paths.values())
+
+
+def test_reports_are_private(audit, exposure, tmp_path):
+    import os
+    import stat
+
+    if os.name != "posix":
+        pytest.skip("POSIX permissions required")
+
+    directory = tmp_path / "reports"
+
+    paths = write_reports(audit, exposure, directory)
+
+    assert stat.S_IMODE(directory.stat().st_mode) == 0o700
+
+    for path in paths.values():
+        assert stat.S_IMODE(path.stat().st_mode) == 0o600
+
+
+def test_direct_writer_prevents_overwrites(
+    audit, exposure, tmp_path
+):
+    directory = tmp_path / "reports"
+
+    paths = write_reports(audit, exposure, directory)
+
+    before = {
+        name: path.read_bytes()
+        for name, path in paths.items()
+    }
+
+    with pytest.raises(FileExistsError):
+        write_reports(audit, exposure, directory)
+
+    after = {
+        name: path.read_bytes()
+        for name, path in paths.items()
+    }
+
+    assert before == after
+
+
+def test_existing_empty_directory_preserved(
+    audit, exposure, tmp_path
+):
+    directory = tmp_path / "reports"
+    directory.mkdir()
+
+    with pytest.raises(FileExistsError):
+        write_reports(audit, exposure, directory)
+
+    assert directory.is_dir()
+    assert list(directory.iterdir()) == []
+
+
+def test_successful_publication_cleans_staging(
+    audit, exposure, tmp_path
+):
+    directory = tmp_path / "reports"
+
+    write_reports(audit, exposure, directory)
+
+    assert list(tmp_path.iterdir()) == [directory]
+    assert len(list(directory.iterdir())) == 3
+
+
+def test_existing_lock_is_preserved(
+    audit, exposure, tmp_path
+):
+    directory = tmp_path / "reports"
+    lock = tmp_path / ".reports.audit.lock"
+
+    lock.write_text(
+        "Another audit owns this lock",
+        encoding="utf-8",
+    )
+
+    with pytest.raises(
+        FileExistsError, match="Audit output is locked"
+    ) as error:
+        write_reports(audit, exposure, directory)
+
+    assert str(lock) in str(error.value)
+    assert "Choose a new output directory" in str(error.value)
+    assert "only after confirming" in str(error.value)
+
+    assert not directory.exists()
+
+    assert lock.read_text(
+        encoding="utf-8"
+    ) == "Another audit owns this lock"
+
+    assert list(tmp_path.iterdir()) == [lock]
+
+    lock.unlink()
+
+    paths = write_reports(audit, exposure, directory)
+
+    assert all(path.is_file() for path in paths.values())
+    assert not lock.exists()
+
+
+def test_destination_created_during_lock_acquisition(
+    audit, exposure, tmp_path, monkeypatch
+):
+    from scripts import report_generator
+
+    directory = tmp_path / "reports"
+    original_open = report_generator.os.open
+
+    def competing_publication(path, flags, *args, **kwargs):
+        if Path(path).name == ".reports.audit.lock":
+            directory.mkdir()
+            (directory / "customer.txt").write_text(
+                "Preserve customer data",
+                encoding="utf-8",
+            )
+
+        return original_open(path, flags, *args, **kwargs)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(
+            report_generator.os,
+            "open",
+            competing_publication,
+        )
+
+        with pytest.raises(
+            FileExistsError,
+            match="Output directory already exists",
+        ):
+            write_reports(audit, exposure, directory)
+
+    assert (directory / "customer.txt").read_text(
+        encoding="utf-8"
+    ) == "Preserve customer data"
+
+    assert list(tmp_path.iterdir()) == [directory]
+    assert len(list(directory.iterdir())) == 1
+
+
+def test_destination_created_before_publication(
+    audit, exposure, tmp_path, monkeypatch
+):
+    from scripts import report_generator
+
+    directory = tmp_path / "reports"
+    original_generate_json = report_generator.generate_json
+
+    def competing_publication(*args, **kwargs):
+        result = original_generate_json(*args, **kwargs)
+
+        directory.mkdir()
+        (directory / "customer.txt").write_text(
+            "Preserve customer data",
+            encoding="utf-8",
+        )
+
+        return result
+
+    monkeypatch.setattr(
+        report_generator,
+        "generate_json",
+        competing_publication,
+    )
+
+    with pytest.raises(
+        FileExistsError,
+        match="Output directory already exists",
+    ):
+        write_reports(audit, exposure, directory)
+
+    assert (directory / "customer.txt").read_text(
+        encoding="utf-8"
+    ) == "Preserve customer data"
+
+    assert list(tmp_path.iterdir()) == [directory]
+    assert len(list(directory.iterdir())) == 1
