@@ -22,18 +22,33 @@ def is_missing(value):
     )
 
 
-def unavailable_value(ingestion, record, field_name):
+def build_issue_index(ingestion):
+    """Index ingestion issues for constant-time membership checks."""
+
+    return {
+        (
+            issue.source_row,
+            issue.record_id,
+            issue.field_name,
+        )
+        for issue in ingestion.issues
+    }
+
+
+def unavailable_value(
+    ingestion, record, field_name, issue_index
+):
     """Distinguish unavailable or invalid values from empty values."""
 
     if field_name not in ingestion.available_fields:
         return True
 
-    return any(
-        issue.source_row == record.source_row
-        and issue.record_id == record.record_id
-        and issue.field_name == field_name
-        for issue in ingestion.issues
-    )
+    return (
+        record.source_row,
+        record.record_id,
+        field_name,
+    ) in issue_index
+
 
 
 def create_finding(
@@ -106,10 +121,12 @@ def check_required_fields(ingestion, config, result):
                 f"{rule_id}.{field_name}"
             ] = "Required column is unavailable"
 
+    issue_index = build_issue_index(ingestion)
+
     for record in ingestion.records:
         for field_name in fields:
             if unavailable_value(
-                ingestion, record, field_name
+                ingestion, record, field_name, issue_index
             ):
                 continue
 
