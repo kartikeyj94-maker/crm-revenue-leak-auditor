@@ -317,7 +317,7 @@ Local synthetic benchmark:
 | 20,000 | 38.8470 s | 0.0486 s | 799x |
 
 The benchmark compared the original implementation at commit
-598d8b8 with the indexed implementation at commit 5942826.
+c186f02 with the indexed implementation at commit 78efa53.
 
 Audit results were identical in the benchmark.
 
