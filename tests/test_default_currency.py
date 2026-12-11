@@ -239,7 +239,7 @@ def test_cli_discloses_default_currency(tmp_path, capsys):
 
     output = capsys.readouterr().out
 
-    assert "Currency assumption: USD" in output
+    assert output.count("Currency assumption: USD") == 1
     assert "mapped currency column was absent" in output
     assert "USD: 90,000" in output
     assert "Quantified opportunities: 1" in output

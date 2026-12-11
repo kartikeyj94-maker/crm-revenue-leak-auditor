@@ -209,15 +209,6 @@ def print_summary(run, paths):
         )
         print("Verify the configured currency against the source CRM.")
 
-    if run.exposure.default_currency_applied is not None:
-        print(
-            "Currency assumption: "
-            f"{run.exposure.default_currency_applied} applied to "
-            f"{run.exposure.default_currency_record_count} deal records "
-            "because the mapped currency column was absent."
-        )
-        print("Verify the configured currency against the source CRM.")
-
     if run.exposure.flagged_value_by_currency:
         for currency, amount in sorted(
             run.exposure.flagged_value_by_currency.items()
