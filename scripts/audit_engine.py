@@ -15,6 +15,9 @@ from scripts.duplicate_detector import (
     detect_company_duplicates,
     detect_contact_duplicates,
 )
+from scripts.ingestion_remediation import (
+    build_ingestion_remediations,
+)
 from scripts.models import (
     AuditFinding,
     AuditResult,
@@ -225,6 +228,10 @@ def run_full_audit(
         add_ingestion_metrics(
             ingestion,
             audit,
+        )
+
+        audit.ingestion_remediations.extend(
+            build_ingestion_remediations(ingestion)
         )
 
         if record_type == RecordType.DEAL:

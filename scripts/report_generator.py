@@ -66,6 +66,13 @@ def build_summary(audit, exposure):
             audit.records_assessed.values()
         ),
         "total_findings": len(audit.findings),
+        "total_ingestion_remediations": len(
+            audit.ingestion_remediations
+        ),
+        "total_remediation_actions": (
+            len(audit.findings)
+            + len(audit.ingestion_remediations)
+        ),
         "unique_flagged_records": len(flagged_records),
         "findings_by_severity": {
             severity.value: severity_counts[severity.value]
@@ -162,6 +169,10 @@ def generate_json(audit, exposure):
             asdict(finding)
             for finding in sort_findings(audit.findings)
         ],
+        "ingestion_remediations": [
+            asdict(item)
+            for item in audit.ingestion_remediations
+        ],
         "rules_not_assessed": audit.rules_not_assessed,
         "metrics": audit.metrics,
         "financial_exposure": asdict(exposure),
@@ -177,7 +188,7 @@ def generate_json(audit, exposure):
 
 
 def generate_csv(audit, output_path):
-    """Write a prioritised remediation CSV."""
+    """Write prioritised audit and ingestion remediation actions."""
 
     fields = [
         "severity",
@@ -189,7 +200,38 @@ def generate_csv(audit, output_path):
         "evidence",
         "recommendation",
         "responsible_function",
+        "action_type",
+        "field_name",
     ]
+
+    actions = []
+
+    for finding in audit.findings:
+        data = asdict(finding)
+        data["action_type"] = "audit_finding"
+        data["field_name"] = ""
+        actions.append(data)
+
+    for item in audit.ingestion_remediations:
+        data = asdict(item)
+        data["action_type"] = "ingestion_remediation"
+        data["rule_id"] = ""
+        data["evidence"] = (
+            f"CSV row {item.source_row}; "
+            f"field: {item.field_name}"
+        )
+        actions.append(data)
+
+    actions.sort(
+        key=lambda item: (
+            SEVERITY_ORDER[item["severity"]],
+            item["record_type"],
+            item["record_id"] or "",
+            item["rule_id"],
+            item["source_row"] or 0,
+            item["field_name"],
+        )
+    )
 
     with Path(output_path).open(
         "w",
@@ -203,11 +245,9 @@ def generate_csv(audit, output_path):
 
         writer.writeheader()
 
-        for finding in sort_findings(audit.findings):
-            data = asdict(finding)
-
+        for action in actions:
             writer.writerow({
-                key: csv_safe(data.get(key))
+                key: csv_safe(action.get(key))
                 for key in fields
             })
 
@@ -237,6 +277,14 @@ def generate_markdown(audit, exposure):
         (
             "| Unique flagged records | "
             f"{summary['unique_flagged_records']} |"
+        ),
+        (
+            "| Ingestion corrections | "
+            f"{summary['total_ingestion_remediations']} |"
+        ),
+        (
+            "| Total remediation actions | "
+            f"{summary['total_remediation_actions']} |"
         ),
         (
             "| Not-assessed entries | "
@@ -351,6 +399,51 @@ def generate_markdown(audit, exposure):
 
     if not audit.findings:
         lines.append("| - | - | No findings | - | - |")
+
+    lines.extend([
+        "",
+        "## Ingestion remediation actions",
+        "",
+        "These corrections are separate from business audit findings.",
+        "",
+        (
+            "| Priority | Record type | Record ID | CSV row | "
+            "Field | Issue | Recommended action |"
+        ),
+        "|---|---|---|---:|---|---|---|",
+    ])
+
+    for item in sorted(
+        audit.ingestion_remediations,
+        key=lambda item: (
+            SEVERITY_ORDER[item.severity],
+            item.record_type.value,
+            item.record_id or "",
+            item.source_row,
+            item.field_name,
+        ),
+    ):
+        values = [
+            item.severity.value.title(),
+            item.record_type.value,
+            item.record_id or "Not available",
+            item.source_row,
+            item.field_name,
+            item.message,
+            item.recommendation,
+        ]
+
+        lines.append(
+            "| "
+            + " | ".join(
+                markdown_safe(value)
+                for value in values
+            )
+            + " |"
+        )
+
+    if not audit.ingestion_remediations:
+        lines.append("| - | - | - | - | - | None reported | - |")
 
     lines.extend([
         "",

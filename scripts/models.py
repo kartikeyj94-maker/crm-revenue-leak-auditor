@@ -75,6 +75,20 @@ class AuditFinding:
     source_row: int | None = None
 
 
+@dataclass(frozen=True)
+class IngestionRemediation:
+    """Actionable correction for a CRM ingestion issue."""
+
+    record_type: RecordType
+    record_id: str | None
+    source_row: int
+    field_name: str
+    message: str
+    recommendation: str
+    severity: Severity = Severity.MEDIUM
+    responsible_function: str = "Revenue Operations"
+
+
 @dataclass
 class AuditResult:
     audit_date: date
@@ -92,4 +106,8 @@ class AuditResult:
     )
     flagged_value_by_currency: dict[str, Decimal] = field(
         default_factory=dict
+    )
+
+    ingestion_remediations: list[IngestionRemediation] = field(
+        default_factory=list
     )
