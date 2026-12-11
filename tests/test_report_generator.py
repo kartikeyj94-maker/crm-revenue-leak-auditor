@@ -618,3 +618,15 @@ def test_end_to_end_reporting(tmp_path):
         rows = list(csv.DictReader(file))
 
     assert len(rows) == 14
+
+
+def test_financial_eligibility_methodology(audit, exposure):
+    report = generate_markdown(audit, exposure)
+
+    assert "Pipeline-risk candidates: 4" in report
+    assert "Quantified opportunities: 3" in report
+    assert "CRM hygiene findings alone do not qualify." in report
+    assert "missing ownership" in report
+    assert "stale or missing activity" in report
+    assert "missing next steps" in report
+    assert DISCLAIMER in report

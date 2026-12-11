@@ -82,10 +82,10 @@ def test_financial_exposure(config, mapping, datasets):
         "USD": Decimal(37000),
     }
 
-    assert run.exposure.flagged_deal_count == 5
+    assert run.exposure.flagged_deal_count == 4
     assert run.exposure.quantified_deal_count == 4
 
-    assert set(run.exposure.excluded_deals) == {"D011"}
+    assert run.exposure.excluded_deals == {}
 
     assert run.audit.flagged_value_by_currency == (
         run.exposure.flagged_value_by_currency

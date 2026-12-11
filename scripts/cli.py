@@ -209,12 +209,12 @@ def print_summary(run, paths):
         print("No quantified exposure")
 
     print(
-        "Quantified deals:",
+        "Quantified opportunities:",
         run.exposure.quantified_deal_count,
     )
 
     print(
-        "Excluded deals:",
+        "Candidates excluded from valuation:",
         len(run.exposure.excluded_deals),
     )
 

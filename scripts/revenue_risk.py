@@ -12,6 +12,12 @@ from scripts.models import (
     RecordType,
 )
 
+EXPOSURE_ELIGIBLE_RULES = frozenset({
+    "missing_ownership",
+    "stale_deals",
+    "missing_next_steps",
+})
+
 
 @dataclass
 class ExposureResult:
@@ -81,6 +87,7 @@ def calculate_revenue_exposure(
         finding.record_id
         for finding in findings
         if finding.record_type == RecordType.DEAL
+        and finding.rule_id in EXPOSURE_ELIGIBLE_RULES
     }
 
     result.flagged_deal_count = len(flagged_ids)

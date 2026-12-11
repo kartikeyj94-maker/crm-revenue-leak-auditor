@@ -292,11 +292,11 @@ def generate_markdown(audit, exposure):
     lines.extend([
         "",
         (
-            f"Flagged deals: "
+            f"Pipeline-risk candidates: "
             f"{exposure.flagged_deal_count}"
         ),
         (
-            f"Quantified deals: "
+            f"Quantified opportunities: "
             f"{exposure.quantified_deal_count}"
         ),
         "",
@@ -373,6 +373,14 @@ def generate_markdown(audit, exposure):
     lines.extend([
         "",
         "## Methodology",
+        "",
+        ("Financial exposure candidates are identified "
+        "by missing ownership, stale or missing activity, "
+        "or missing next steps."),
+        "",
+        ("Only open deals with unambiguous IDs and valid "
+        "amounts and currencies are quantified. "
+        "CRM hygiene findings alone do not qualify."),
         "",
         (
             "This audit applies configurable deterministic rules "

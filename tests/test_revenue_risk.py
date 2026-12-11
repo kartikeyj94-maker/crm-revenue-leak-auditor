@@ -448,7 +448,7 @@ def test_end_to_end_revenue_exposure():
     assert len(ingestion.records) == 12
     assert len(audit.findings) == 8
 
-    assert exposure.flagged_deal_count == 5
+    assert exposure.flagged_deal_count == 4
     assert exposure.quantified_deal_count == 4
 
     assert exposure.flagged_value_by_currency == {
@@ -463,4 +463,78 @@ def test_end_to_end_revenue_exposure():
         "D009",
     ]
 
-    assert set(exposure.excluded_deals) == {"D011"}
+    assert exposure.excluded_deals == {}
+
+
+@pytest.mark.parametrize(
+    "rule_id",
+    [
+        "missing_required_fields",
+        "invalid_domains",
+        "duplicate_companies",
+        "duplicate_contacts",
+        "unknown_rule",
+    ],
+)
+def test_hygiene_only_findings_not_valued(rule_id):
+    result = calculate_revenue_exposure(
+        [make_deal(amount=Decimal(1000000))],
+        [make_finding(rule_id=rule_id)],
+    )
+
+    assert result.flagged_deal_count == 0
+    assert result.quantified_deal_count == 0
+    assert result.flagged_value_by_currency == {}
+    assert result.excluded_deals == {}
+
+
+@pytest.mark.parametrize(
+    "rule_id",
+    [
+        "missing_ownership",
+        "stale_deals",
+        "missing_next_steps",
+    ],
+)
+def test_pipeline_risk_findings_are_valued(rule_id):
+    result = calculate_revenue_exposure(
+        [make_deal(amount=Decimal(1000000))],
+        [make_finding(rule_id=rule_id)],
+    )
+
+    assert result.flagged_deal_count == 1
+    assert result.quantified_deal_count == 1
+    assert result.flagged_value_by_currency == {
+        "USD": Decimal(1000000),
+    }
+
+
+def test_mixed_hygiene_and_risk_findings():
+    result = calculate_revenue_exposure(
+        [make_deal(amount=Decimal(1000000))],
+        [
+            make_finding(rule_id="missing_required_fields"),
+            make_finding(rule_id="stale_deals"),
+            make_finding(rule_id="missing_next_steps"),
+        ],
+    )
+
+    assert result.flagged_deal_count == 1
+    assert result.quantified_deal_count == 1
+    assert result.flagged_value_by_currency == {
+        "USD": Decimal(1000000),
+    }
+
+
+def test_pipeline_risk_with_missing_amount():
+    result = calculate_revenue_exposure(
+        [make_deal(amount=None)],
+        [make_finding(rule_id="missing_next_steps")],
+    )
+
+    assert result.flagged_deal_count == 1
+    assert result.quantified_deal_count == 0
+    assert result.flagged_value_by_currency == {}
+    assert result.excluded_deals == {
+        "D001": "Missing or invalid monetary amount",
+    }

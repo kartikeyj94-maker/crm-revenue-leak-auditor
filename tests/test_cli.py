@@ -123,8 +123,8 @@ def test_successful_full_audit(arguments, capsys):
     assert "Unique flagged records: 17" in output
     assert "EUR: 15,000" in output
     assert "USD: 37,000" in output
-    assert "Quantified deals: 4" in output
-    assert "Excluded deals: 1" in output
+    assert "Quantified opportunities: 4" in output
+    assert "Candidates excluded from valuation: 0" in output
 
 
 def test_all_reports_created(arguments, tmp_path):
