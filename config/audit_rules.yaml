@@ -49,6 +49,14 @@ deal_status_mapping:
     - presentationscheduled
     - decisionmakerboughtin
     - contractsent
+    # Common Salesforce opportunity stage labels
+    - prospecting
+    - needs analysis
+    - value proposition
+    - id. decision makers
+    - perception analysis
+    - proposal/price quote
+    - negotiation/review
 
   closed_won:
     - closed won

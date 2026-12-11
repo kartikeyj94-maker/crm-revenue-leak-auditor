@@ -1,0 +1,7 @@
+include LICENSE
+include README.md
+include QUICKSTART.md
+recursive-include config *.yaml
+recursive-include examples *.csv
+recursive-include references/licenses *.txt
+recursive-include tests *.py

@@ -84,6 +84,10 @@ Review audit_rules.yaml to configure:
 
 Replace the example paths with your own CSV paths.
 
+Omit --audit-date to audit as of today's date.
+The fixed demonstration date is only for reproducing
+the supplied example results.
+
 Use a new output directory for each audit.
 
 ## 8. Important safeguards

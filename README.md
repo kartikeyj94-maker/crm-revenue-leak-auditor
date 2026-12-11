@@ -196,12 +196,22 @@ Edit config/audit_rules.yaml to configure:
 
 Custom pipelines require appropriate stage mappings.
 
+Quote numeric stage identifiers in YAML, for example
+"12345678", so they are interpreted as strings.
+
+The default configuration includes common Salesforce
+opportunity stage labels. Verify these against your
+organisation's actual pipeline configuration.
+
 Unknown stages are not automatically treated as open deals.
 
 ### Currency configuration
 
 The optional default_currency setting should only be used
 for exports confirmed to contain a single currency.
+
+The currency field must remain configured in the field
+mapping for the default-currency setting to take effect.
 
 A configured default applies when the mapped currency
 column is absent, not when existing currency values are
@@ -424,6 +434,13 @@ MIT License. See LICENSE.
 Selected components were adapted from the author's earlier
 Builder Track project. The original MIT notice is preserved
 in references/licenses/builder-track-MIT.txt.
+
+## Development approach
+
+This project was developed with AI-assisted coding and
+review workflows using ChatGPT and Claude Code, alongside
+developer-led requirements, architectural decisions,
+regression verification and release testing.
 
 ## Author
 
