@@ -43,6 +43,13 @@ deal_status_mapping:
     - decision maker bought-in
     - contract sent
 
+    # HubSpot default pipeline internal stage identifiers
+    - appointmentscheduled
+    - qualifiedtobuy
+    - presentationscheduled
+    - decisionmakerboughtin
+    - contractsent
+
   closed_won:
     - closed won
     - closedwon
