@@ -156,15 +156,28 @@ def parse_amount(value):
 
 
 def parse_date(value):
-    """Parse unambiguous ISO calendar dates."""
+    """Parse ISO dates and timestamps using the source calendar date."""
+    from datetime import datetime
 
     if value is None:
         return None
 
-    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
-        raise ValueError("Expected date format YYYY-MM-DD")
+    if re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", value):
+        return date.fromisoformat(value)
 
-    return date.fromisoformat(value)
+    timestamp_pattern = (
+        r"[0-9]{4}-[0-9]{2}-[0-9]{2}[T ]"
+        r"(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]"
+        r"(?:\.[0-9]{1,6})?"
+        r"(?:Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])?"
+    )
+
+    if re.fullmatch(timestamp_pattern, value):
+        return datetime.fromisoformat(value).date()
+
+    raise ValueError(
+        "Expected YYYY-MM-DD or an ISO timestamp"
+    )
 
 
 def parse_currency(value):

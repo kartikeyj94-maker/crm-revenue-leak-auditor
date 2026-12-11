@@ -14,11 +14,11 @@ FIELD_RECOMMENDATIONS = {
     ),
     "last_activity_date": (
         "Verify the activity date and export it "
-        "in YYYY-MM-DD format."
+        "in YYYY-MM-DD format or as a supported ISO timestamp."
     ),
     "close_date": (
         "Verify the close date and export it "
-        "in YYYY-MM-DD format."
+        "in YYYY-MM-DD format or as a supported ISO timestamp."
     ),
     "row": (
         "Correct the CSV row structure or export "
