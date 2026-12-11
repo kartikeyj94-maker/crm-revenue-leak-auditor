@@ -1,11 +1,11 @@
 Record ID,Company name,Company Domain Name,Company owner
-C001,Acme Technologies,acme.com,Alex
-C002,ACME TECHNOLOGIES,www.acme.com,Alex
-C003,BrightTech,brighttech.com,
+C001,Acme Technologies,acme.example,Alex
+C002,ACME TECHNOLOGIES,www.acme.example,Alex
+C003,BrightTech,brighttech.example,
 C004,Orbit AI,https://orbitai.example,Priya
-C005,Nova Systems,bad..com,Sam
-C006,,missingname.com,Alex
+C005,Nova Systems,bad..example,Sam
+C006,,missingname.example,Alex
 C007,Vertex Analytics,,Priya
-C008,CloudWorks,cloudworks.com,Sam
-C009,CloudWorks,https://www.cloudworks.com,Sam
-C010,DataBridge,databridge.com,Alex
+C008,CloudWorks,cloudworks.example,Sam
+C009,CloudWorks,https://www.cloudworks.example,Sam
+C010,DataBridge,databridge.example,Alex

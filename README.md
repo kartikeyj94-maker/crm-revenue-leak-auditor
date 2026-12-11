@@ -61,6 +61,14 @@ Additional capabilities:
 No API keys, LLM subscriptions, database servers or cloud
 infrastructure are required for an audit.
 
+### Installation from the customer ZIP
+
+If you downloaded the packaged customer distribution,
+follow QUICKSTART.md to install the included wheel.
+
+Use a dedicated virtual environment to avoid conflicts
+with other installed Python packages.
+
 ### Installation from source
 
 From the repository root:
