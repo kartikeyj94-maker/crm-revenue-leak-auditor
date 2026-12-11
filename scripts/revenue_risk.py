@@ -28,6 +28,8 @@ class ExposureResult:
     quantified_deal_count: int = 0
     excluded_deals: dict[str, str] = field(default_factory=dict)
     quantified_deal_ids: list[str] = field(default_factory=list)
+    default_currency_applied: str | None = None
+    default_currency_record_count: int = 0
 
 
 def valid_amount(amount):

@@ -86,6 +86,10 @@ def build_summary(audit, exposure):
         "excluded_deal_count": len(
             exposure.excluded_deals
         ),
+        "default_currency_applied": exposure.default_currency_applied,
+        "default_currency_record_count": (
+            exposure.default_currency_record_count
+        ),
         "disclaimer": DISCLAIMER,
     }
 
@@ -288,6 +292,20 @@ def generate_markdown(audit, exposure):
             )
     else:
         lines.append("| No quantified exposure | N/A |")
+
+    if exposure.default_currency_applied is not None:
+        lines.extend([
+            "",
+            (
+                "Currency assumption: "
+                f"{markdown_safe(exposure.default_currency_applied)} "
+                "was applied to "
+                f"{exposure.default_currency_record_count} deal records "
+                "because the mapped currency column was absent."
+            ),
+            "",
+            "Verify the configured currency against the source CRM.",
+        ])
 
     lines.extend([
         "",

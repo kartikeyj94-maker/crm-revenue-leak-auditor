@@ -2,6 +2,8 @@ version: 1
 
 audit:
   stale_threshold_days: 30
+  # Set only for confirmed single-currency exports.
+  default_currency: null
 
 required_fields:
   company:

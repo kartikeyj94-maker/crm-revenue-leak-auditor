@@ -1,5 +1,6 @@
 """Load and validate CRM audit configuration."""
 
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -99,6 +100,7 @@ class AuditConfig:
     rules: dict[str, bool]
     stage_mapping: dict[str, DealStatus]
     duplicate_detection: dict[str, bool]
+    default_currency: str | None = None
 
     def get_deal_status(self, stage):
         if not isinstance(stage, str):
@@ -257,11 +259,27 @@ def validate_config(data):
 
     audit = data["audit"]
 
-    validate_keys(
-        audit,
-        {"stale_threshold_days"},
-        "audit",
-    )
+    expected_audit_keys = {"stale_threshold_days"}
+
+    if isinstance(audit, dict) and "default_currency" in audit:
+        expected_audit_keys.add("default_currency")
+
+    validate_keys(audit, expected_audit_keys, "audit")
+
+    default_currency = audit.get("default_currency")
+
+    if default_currency is not None:
+        if not isinstance(default_currency, str):
+            raise ConfigError(
+                "Default currency must be a three-letter currency code"
+            )
+
+        default_currency = default_currency.strip().upper()
+
+        if not re.fullmatch(r"[A-Z]{3}", default_currency):
+            raise ConfigError(
+                "Default currency must be a three-letter currency code"
+            )
 
     threshold = audit["stale_threshold_days"]
 
@@ -319,6 +337,7 @@ def validate_config(data):
         rules=rules,
         stage_mapping=stage_mapping,
         duplicate_detection=duplicate_detection,
+        default_currency=default_currency,
     )
 
 

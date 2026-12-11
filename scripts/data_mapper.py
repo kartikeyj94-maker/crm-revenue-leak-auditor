@@ -51,6 +51,8 @@ class IngestionResult:
     available_fields: set[str] = field(default_factory=set)
     unavailable_fields: set[str] = field(default_factory=set)
     total_rows: int = 0
+    default_currency_applied: str | None = None
+    default_currency_record_count: int = 0
 
 
 @dataclass(frozen=True)
@@ -265,6 +267,13 @@ def ingest_csv(
                 - result.available_fields
             )
 
+            use_default_currency = (
+                record_type == RecordType.DEAL
+                and "currency" in field_mapping
+                and "currency" not in result.available_fields
+                and config.default_currency is not None
+            )
+
             while True:
                 source_row = reader.line_num + 1
 
@@ -350,6 +359,13 @@ def ingest_csv(
                                 message=str(exc),
                             )
                         )
+
+                if use_default_currency:
+                    values["currency"] = config.default_currency
+                    result.default_currency_applied = (
+                        config.default_currency
+                    )
+                    result.default_currency_record_count += 1
 
                 result.records.append(
                     build_record(

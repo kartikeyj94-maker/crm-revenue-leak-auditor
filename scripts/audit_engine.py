@@ -235,6 +235,16 @@ def run_full_audit(
         audit.findings,
     )
 
+    deal_ingestion = ingestions.get(RecordType.DEAL)
+
+    if deal_ingestion is not None:
+        exposure.default_currency_applied = (
+            deal_ingestion.default_currency_applied
+        )
+        exposure.default_currency_record_count = (
+            deal_ingestion.default_currency_record_count
+        )
+
     audit.flagged_value_by_currency.update(
         exposure.flagged_value_by_currency
     )

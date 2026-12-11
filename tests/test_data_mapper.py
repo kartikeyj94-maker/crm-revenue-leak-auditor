@@ -703,3 +703,103 @@ def test_multiline_company_value(tmp_path, mapping, config):
     assert result.records[0].company_name == "Acme\nTechnologies"
     assert result.records[0].source_row == 2
     assert result.records[1].source_row == 4
+
+@pytest.mark.parametrize(
+    "currency",
+    ["USD", "EUR", "INR"],
+)
+def test_default_currency_missing_column(
+    tmp_path, mapping, config, currency
+):
+    from dataclasses import replace
+
+    config = replace(config, default_currency=currency)
+
+    path = write_csv(
+        tmp_path,
+        "Record ID,Amount\n"
+        "D001,1000\n"
+        "D002,2000\n",
+    )
+
+    result = ingest_csv(
+        path, RecordType.DEAL, mapping, config
+    )
+
+    assert all(
+        record.currency == currency
+        for record in result.records
+    )
+    assert result.default_currency_applied == currency
+    assert result.default_currency_record_count == 2
+    assert "currency" in result.unavailable_fields
+    assert "currency" not in result.available_fields
+
+
+@pytest.mark.parametrize(
+    "raw_currency, expected, issue_count",
+    [
+        ("EUR", "EUR", 0),
+        ("", None, 0),
+        ("INVALID", None, 1),
+    ],
+)
+def test_default_currency_never_overrides_column(
+    tmp_path, mapping, config,
+    raw_currency, expected, issue_count
+):
+    from dataclasses import replace
+
+    config = replace(config, default_currency="USD")
+
+    path = write_csv(
+        tmp_path,
+        "Record ID,Amount,Currency\n"
+        f"D001,1000,{raw_currency}\n",
+    )
+
+    result = ingest_csv(
+        path, RecordType.DEAL, mapping, config
+    )
+
+    assert result.records[0].currency == expected
+    assert len(result.issues) == issue_count
+    assert result.default_currency_applied is None
+    assert result.default_currency_record_count == 0
+
+
+def test_missing_currency_without_default(
+    tmp_path, mapping, config
+):
+    path = write_csv(
+        tmp_path,
+        "Record ID,Amount\nD001,1000\n",
+    )
+
+    result = ingest_csv(
+        path, RecordType.DEAL, mapping, config
+    )
+
+    assert result.records[0].currency is None
+    assert result.default_currency_applied is None
+    assert result.default_currency_record_count == 0
+
+
+def test_default_currency_not_applied_to_companies(
+    tmp_path, mapping, config
+):
+    from dataclasses import replace
+
+    config = replace(config, default_currency="USD")
+
+    path = write_csv(
+        tmp_path,
+        "Record ID,Company name\nC001,Acme\n",
+    )
+
+    result = ingest_csv(
+        path, RecordType.COMPANY, mapping, config
+    )
+
+    assert result.default_currency_applied is None
+    assert result.default_currency_record_count == 0

@@ -334,3 +334,47 @@ def test_unsafe_yaml_tag_rejected(tmp_path):
 
     with pytest.raises(ConfigError, match="Unable to load"):
         load_config(path)
+
+def test_default_currency_disabled():
+    config = load_config(CONFIG_PATH)
+    assert config.default_currency is None
+
+
+def test_legacy_config_without_default_currency(valid_config):
+    valid_config["audit"].pop("default_currency", None)
+    config = validate_config(valid_config)
+    assert config.default_currency is None
+
+
+@pytest.mark.parametrize(
+    "value, expected",
+    [
+        ("USD", "USD"),
+        ("eur", "EUR"),
+        (" inr ", "INR"),
+        ("GBP", "GBP"),
+        (None, None),
+    ],
+)
+def test_valid_default_currency(valid_config, value, expected):
+    valid_config["audit"]["default_currency"] = value
+    config = validate_config(valid_config)
+    assert config.default_currency == expected
+
+
+@pytest.mark.parametrize(
+    "value",
+    ["", " ", "US", "USDD", "$", 123, True, [], {}],
+)
+def test_invalid_default_currency(valid_config, value):
+    valid_config["audit"]["default_currency"] = value
+
+    with pytest.raises(ConfigError, match="Default currency"):
+        validate_config(valid_config)
+
+
+def test_unknown_audit_setting_rejected(valid_config):
+    valid_config["audit"]["unsupported_setting"] = True
+
+    with pytest.raises(ConfigError, match="unknown keys"):
+        validate_config(valid_config)
