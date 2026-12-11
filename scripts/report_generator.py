@@ -41,6 +41,42 @@ def sort_findings(findings):
     )
 
 
+MARKDOWN_FINDING_LIMIT = 50
+MARKDOWN_INGESTION_LIMIT = 50
+MARKDOWN_LIMITATION_LIMIT = 25
+MARKDOWN_EXCLUSION_LIMIT = 25
+
+
+def assessment_limitations(audit):
+    """Separate assessment limitations from ingestion corrections."""
+
+    return {
+        key: reason
+        for key, reason in audit.rules_not_assessed.items()
+        if not key.startswith((
+            "company.ingestion_issue.",
+            "contact.ingestion_issue.",
+            "deal.ingestion_issue.",
+        ))
+    }
+
+
+def append_truncation_notice(
+    lines, total, limit, destination
+):
+    """Disclose omitted detail without changing audit totals."""
+
+    if total > limit:
+        lines.extend([
+            "",
+            (
+                f"Showing {limit} of {total} entries. "
+                f"{total - limit} additional entries "
+                f"are available in {destination}."
+            ),
+        ])
+
+
 def build_summary(audit, exposure):
     """Build a reusable audit summary."""
 
@@ -83,6 +119,12 @@ def build_summary(audit, exposure):
         ),
         "rules_not_assessed": len(
             audit.rules_not_assessed
+        ),
+        "assessment_limitation_count": len(
+            assessment_limitations(audit)
+        ),
+        "total_skipped_rows": audit.metrics.get(
+            "total_skipped_rows", 0
         ),
         "flagged_deal_count": exposure.flagged_deal_count,
         "quantified_deal_count": exposure.quantified_deal_count,
@@ -287,8 +329,12 @@ def generate_markdown(audit, exposure):
             f"{summary['total_remediation_actions']} |"
         ),
         (
-            "| Not-assessed entries | "
-            f"{summary['rules_not_assessed']} |"
+            "| Assessment limitations | "
+            f"{summary['assessment_limitation_count']} |"
+        ),
+        (
+            "| Skipped input rows | "
+            f"{summary['total_skipped_rows']} |"
         ),
         "",
         "## Findings by severity",
@@ -376,7 +422,9 @@ def generate_markdown(audit, exposure):
         "|---|---|---|---|---|",
     ])
 
-    for finding in sort_findings(audit.findings):
+    for finding in sort_findings(
+        audit.findings
+    )[:MARKDOWN_FINDING_LIMIT]:
         values = [
             finding.severity.value.title(),
             (
@@ -400,6 +448,13 @@ def generate_markdown(audit, exposure):
     if not audit.findings:
         lines.append("| - | - | No findings | - | - |")
 
+    append_truncation_notice(
+        lines,
+        len(audit.findings),
+        MARKDOWN_FINDING_LIMIT,
+        "remediation.csv and audit_results.json",
+    )
+
     lines.extend([
         "",
         "## Ingestion remediation actions",
@@ -422,7 +477,7 @@ def generate_markdown(audit, exposure):
             item.source_row,
             item.field_name,
         ),
-    ):
+    )[:MARKDOWN_INGESTION_LIMIT]:
         values = [
             item.severity.value.title(),
             item.record_type.value,
@@ -445,6 +500,13 @@ def generate_markdown(audit, exposure):
     if not audit.ingestion_remediations:
         lines.append("| - | - | - | - | - | None reported | - |")
 
+    append_truncation_notice(
+        lines,
+        len(audit.ingestion_remediations),
+        MARKDOWN_INGESTION_LIMIT,
+        "remediation.csv and audit_results.json",
+    )
+
     lines.extend([
         "",
         "## Assessment limitations",
@@ -453,16 +515,25 @@ def generate_markdown(audit, exposure):
         "|---|---|",
     ])
 
+    limitations = assessment_limitations(audit)
+
     for check, reason in sorted(
-        audit.rules_not_assessed.items()
-    ):
+        limitations.items()
+    )[:MARKDOWN_LIMITATION_LIMIT]:
         lines.append(
             f"| {markdown_safe(check)} "
             f"| {markdown_safe(reason)} |"
         )
 
-    if not audit.rules_not_assessed:
+    if not limitations:
         lines.append("| None reported | - |")
+
+    append_truncation_notice(
+        lines,
+        len(limitations),
+        MARKDOWN_LIMITATION_LIMIT,
+        "audit_results.json",
+    )
 
     lines.extend([
         "",
@@ -474,7 +545,7 @@ def generate_markdown(audit, exposure):
 
     for deal_id, reason in sorted(
         exposure.excluded_deals.items()
-    ):
+    )[:MARKDOWN_EXCLUSION_LIMIT]:
         lines.append(
             f"| {markdown_safe(deal_id)} "
             f"| {markdown_safe(reason)} |"
@@ -482,6 +553,13 @@ def generate_markdown(audit, exposure):
 
     if not exposure.excluded_deals:
         lines.append("| None | - |")
+
+    append_truncation_notice(
+        lines,
+        len(exposure.excluded_deals),
+        MARKDOWN_EXCLUSION_LIMIT,
+        "audit_results.json",
+    )
 
     lines.extend([
         "",
