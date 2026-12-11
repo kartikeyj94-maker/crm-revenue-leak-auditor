@@ -237,12 +237,24 @@ def run_full_audit(
         if record_type == RecordType.DEAL:
             deals = ingestion.records
 
+    deal_ingestion = ingestions.get(RecordType.DEAL)
+
+    ambiguous_source_ids = set()
+
+    if deal_ingestion is not None:
+        ambiguous_source_ids = {
+            issue.record_id
+            for issue in deal_ingestion.issues
+            if issue.field_name == "record_id"
+            and issue.message == "Duplicate record ID"
+            and issue.record_id is not None
+        }
+
     exposure = calculate_revenue_exposure(
         deals,
         audit.findings,
+        ambiguous_source_ids=ambiguous_source_ids,
     )
-
-    deal_ingestion = ingestions.get(RecordType.DEAL)
 
     if deal_ingestion is not None:
         exposure.default_currency_applied = (

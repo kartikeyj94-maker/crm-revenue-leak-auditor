@@ -80,6 +80,8 @@ def sum_amounts(amounts):
 def calculate_revenue_exposure(
     deals: list[DealRecord],
     findings: list[AuditFinding],
+    *,
+    ambiguous_source_ids: set[str] | None = None,
 ):
     """Calculate unique flagged open-deal value by currency."""
 
@@ -113,7 +115,10 @@ def calculate_revenue_exposure(
             )
             continue
 
-        if id_counts[deal_id] > 1:
+        if (
+            id_counts[deal_id] > 1
+            or deal_id in (ambiguous_source_ids or ())
+        ):
             result.excluded_deals[deal_id] = (
                 "Duplicate deal ID; monetary value is ambiguous"
             )

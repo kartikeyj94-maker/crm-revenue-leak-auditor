@@ -294,6 +294,19 @@ def ingest_csv(
                     row.get(field_mapping["record_id"])
                 )
 
+                if record_id is not None:
+                    if record_id in seen_ids:
+                        result.issues.append(
+                            IngestionIssue(
+                                source_row=source_row,
+                                record_id=record_id,
+                                field_name="record_id",
+                                message="Duplicate record ID",
+                            )
+                        )
+
+                    seen_ids.add(record_id)
+
                 if len(raw_row) != len(headers):
                     result.issues.append(
                         IngestionIssue(
@@ -316,17 +329,6 @@ def ingest_csv(
                     )
                     continue
 
-                if record_id in seen_ids:
-                    result.issues.append(
-                        IngestionIssue(
-                            source_row=source_row,
-                            record_id=record_id,
-                            field_name="record_id",
-                            message="Duplicate record ID",
-                        )
-                    )
-
-                seen_ids.add(record_id)
 
                 values = {
                     "record_id": record_id,
